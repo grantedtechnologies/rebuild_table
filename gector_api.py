@@ -26,9 +26,9 @@ _service_info: dict = {}
 
 
 def base_url() -> str:
-    url = (os.getenv("gector-endpoint") or os.getenv("ADJUST_SERVICE_URL") or "").strip().rstrip("/")
+    url = (os.getenv("gector_endpoint") or os.getenv("ADJUST_SERVICE_URL") or "").strip().rstrip("/")
     if not url:
-        raise RuntimeError("gector-endpoint (or ADJUST_SERVICE_URL) must be set in the environment")
+        raise RuntimeError("gector_endpoint (or ADJUST_SERVICE_URL) must be set in the environment")
     if not url.startswith(("http://", "https://")):
         url = "https://" + url
     for suffix in ("/adjust", "/fix_grammar", "/health", "/warmup"):
