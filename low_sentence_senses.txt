@@ -2188,3 +2188,5 @@ storm	storm.v.05
 strengthen	strengthen.v.02
 strengthen	tone.v.05
 upkeep	sustenance.n.03
+additional	extra.s.03
+afternoon	good_afternoon.n.01

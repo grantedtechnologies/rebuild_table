@@ -14,6 +14,11 @@ packages with:
     source .venv/bin/activate
     pip install -r requirements.txt
 
+`requirements.txt` installs spaCy 3.8.21 and the `en_core_web_sm` 3.8.0 model
+used by phrase POS checks. Confirm both with:
+
+    python -c "import spacy; nlp = spacy.load('en_core_web_sm'); print(spacy.__version__, nlp.meta['version'])"
+
 The default command is the live pipeline:
 
     python rebuild.py

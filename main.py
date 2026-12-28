@@ -3,9 +3,12 @@
 Default run (no arguments) is the live job:
   python rebuild.py
 
-It pulls pending lemmas (Redis queue first, Cosmos newWords confirm), builds
-senses, sentences, vectors, synonyms and phrases, upserts Cosmos, reads
-the documents back, and finalizes queue entries that are complete.
+It first repairs Redis and Cosmos newWords so a lemma missing from either
+side is added, then pulls pending lemmas, builds senses, sentences, vectors,
+synonyms and phrases, upserts Cosmos, reads the documents back, and
+finalizes queue entries that are complete.
+
+Temporary cron test: the pending run builds only the first 5 queued words.
 
 Optional:
   python rebuild.py words endure terminate
@@ -36,6 +39,9 @@ import gector_api  # noqa: E402
 import phrases  # noqa: E402
 import queue_words  # noqa: E402
 from table_files import sense_entries  # noqa: E402
+
+# Temporary cron-test cap. Remove or raise this after the 5-word trial.
+TEST_PENDING_LIMIT = 5
 
 
 def _load_words(words):
@@ -147,8 +153,15 @@ def build_words(words, use_llm=True):
 def run_pipeline(use_llm=True, words=None):
     """Queue in, Cosmos words out. words=None means Redis/Cosmos pending."""
     if words is None:
+        # Repair both queues before gector, LLM, or Cosmos word-table calls.
         words = queue_words.pending_words()
         print(f"pending lemmas: {len(words)}" + (f" ({', '.join(words)})" if words else ""))
+        if TEST_PENDING_LIMIT and len(words) > TEST_PENDING_LIMIT:
+            words = words[:TEST_PENDING_LIMIT]
+            print(
+                f"test limit: building {len(words)} of the pending pile "
+                f"({', '.join(words)})"
+            )
     return build_words(words, use_llm=use_llm)
 
 
