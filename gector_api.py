@@ -5,7 +5,7 @@ grade table itself. gector does, with the exact code its swaps use at request
 time, so stored sense vectors and grades always match the runtime.
 
 .env (same names as adjust_client.py):
-  gector-endpoint   gector base URL (ADJUST_SERVICE_URL also works)
+  gector_endpoint   gector base URL (ADJUST_SERVICE_URL also works)
   ADJUST_API_KEY    shared secret, if the service requires one
 """
 

@@ -5,6 +5,7 @@ nltk==3.10.3
 requests==2.34.2
 python-dotenv==1.2.3
 azure-cosmos==4.17.2
+azure-identity==1.25.1
 lemminflect==0.2.3
 redis==6.4.0
 spacy==3.8.21

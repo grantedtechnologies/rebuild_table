@@ -13,8 +13,9 @@ Document shape (container partition key: /word, id == word):
                  instead of the global "VectorRow" index...} ]
   }
 
-Env: cosmos_uri, cosmos_key, cosmos_database_name, cosmos_container_name
-(hyphenated and UPPER_CASE spellings also work). Callers load their .env first.
+Env: cosmos_database_name, cosmos_container_name, AZURE_TENANT_ID,
+AZURE_CLIENT_ID, AZURE_CLIENT_SECRET. Cosmos auth uses the Entra service
+principal via DefaultAzureCredential. Callers load their .env first.
 """
 
 import os
@@ -25,6 +26,9 @@ import gector_api
 from table_files import sense_entries
 
 _container = None
+_client = None
+COSMOS_ACCOUNT_URI = "https://wordobjects.documents.azure.com:443/"
+AZURE_AUTH_VARS = ("AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET")
 
 
 def _load_env():
@@ -51,21 +55,42 @@ def container_name():
     return _env("cosmos_container_name")
 
 
+def cosmos_credential():
+    """Entra service-principal credential for Cosmos. Never logs secrets."""
+    _load_env()
+    missing = [name for name in AZURE_AUTH_VARS if not (os.getenv(name) or "").strip()]
+    if missing:
+        raise RuntimeError(
+            "Missing required environment variable(s): " + ", ".join(missing)
+        )
+    from azure.identity import DefaultAzureCredential
+
+    return DefaultAzureCredential()
+
+
+def get_cosmos_client():
+    """Shared Cosmos client. Auth is the service principal, not the master key."""
+    global _client
+    if _client is None:
+        from azure.cosmos import CosmosClient
+
+        credential = cosmos_credential()
+        _client = CosmosClient(COSMOS_ACCOUNT_URI, credential=credential)
+    return _client
+
+
 def get_container():
     """Connect once and reuse the container client."""
     global _container
     if _container is None:
-        from azure.cosmos import CosmosClient
-
         _load_env()
-        uri, key = _env("cosmos_uri"), _env("cosmos_key")
         database, container = _env("cosmos_database_name"), _env("cosmos_container_name")
-        if not (uri and key and database and container):
+        if not (database and container):
             raise RuntimeError(
-                "cosmos_uri, cosmos_key, cosmos_database_name and "
-                "cosmos_container_name must be set in the environment"
+                "cosmos_database_name and cosmos_container_name must be set "
+                "in the environment"
             )
-        client = CosmosClient(uri, credential=key)
+        client = get_cosmos_client()
         _container = client.get_database_client(database).get_container_client(container)
     return _container
 

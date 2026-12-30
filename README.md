@@ -44,9 +44,12 @@ LLM calls go through `llm.py`. Set `LLM_BACKEND=ollama` or `LLM_BACKEND=runpod`.
 from the environment.
 
 Env: Redis (`REDIS_URL` or `REDIS_HOST`), `gector_endpoint`, `ADJUST_API_KEY`
-if gector requires it, the `cosmos_*` settings, `words_picked`, and the LLM
-settings. gector must be running for any build. Copy `.env.example` to `.env`
-on a laptop, or into the cron service environment.
+if gector requires it, `cosmos_database_name`, `cosmos_container_name`,
+`cosmos_container2`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`,
+`AZURE_CLIENT_SECRET`, `words_picked`, and the LLM settings. Cosmos uses the
+Entra service principal through `DefaultAzureCredential`. gector must be
+running for any build. Copy `.env.example` to `.env` on a laptop, or into
+the cron service environment.
 
 Optional:
 

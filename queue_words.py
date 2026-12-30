@@ -4,8 +4,9 @@ Same rules as gector's wordtable/new_words_queue.py:
   - Cosmos newWords is the source of truth
   - delete only after the main word is complete
 The Railway cron talks to Redis directly on the private network.
-Env: cosmos_* plus cosmos_container2, REDIS_URL or REDIS_HOST.
-Values are never logged.
+Env: cosmos_database_name, cosmos_container2, AZURE_TENANT_ID,
+AZURE_CLIENT_ID, AZURE_CLIENT_SECRET, REDIS_URL or REDIS_HOST.
+Cosmos auth uses the Entra service principal. Values are never logged.
 """
 
 from __future__ import annotations
@@ -31,13 +32,10 @@ def _env(name):
 def get_new_container():
     global _new_container
     if _new_container is None:
-        from azure.cosmos import CosmosClient
-
-        uri, key = _env("cosmos_uri"), _env("cosmos_key")
         database, container = _env("cosmos_database_name"), _env("cosmos_container2")
-        if not (uri and key and database and container):
+        if not (database and container):
             raise RuntimeError("cosmos newWords settings are incomplete")
-        client = CosmosClient(uri, credential=key)
+        client = cosmos_store.get_cosmos_client()
         _new_container = client.get_database_client(database).get_container_client(container)
     return _new_container
 
