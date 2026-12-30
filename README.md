@@ -27,7 +27,9 @@ It reads the Redis pending queue (`new_words:pending`), confirms each lemma in
 Cosmos `newWords` (Cosmos is the source of truth), builds the words, upserts
 them, reads them back, and deletes a queue entry only after the word is
 complete. The Railway cron runs on the private network, so it talks to Redis
-directly.
+directly. Set `words_picked` in the Railway environment to cap how many
+pending lemmas one run builds. If `words_picked` is unset, the run takes the
+whole pending pile.
 
 Helper modules stay here (`llm.py`, `phrases.py`, `cosmos_store.py`,
 `queue_words.py`, `ensure_synonyms.py`). Callers do not need to chain
@@ -41,10 +43,10 @@ LLM calls go through `llm.py`. Set `LLM_BACKEND=ollama` or `LLM_BACKEND=runpod`.
 `LLM_BACKEND=none` refuses every `generate()` call. Credentials come only
 from the environment.
 
-Env: Redis (`REDIS_URL` or `REDIS_HOST`), `gector-endpoint`, `ADJUST_API_KEY`
-if gector requires it, the `cosmos_*` settings, and the LLM settings. gector
-must be running for any build. Copy `.env.example` to `.env` on a laptop,
-or into the cron service environment.
+Env: Redis (`REDIS_URL` or `REDIS_HOST`), `gector_endpoint`, `ADJUST_API_KEY`
+if gector requires it, the `cosmos_*` settings, `words_picked`, and the LLM
+settings. gector must be running for any build. Copy `.env.example` to `.env`
+on a laptop, or into the cron service environment.
 
 Optional:
 

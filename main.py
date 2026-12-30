@@ -8,7 +8,9 @@ side is added, then pulls pending lemmas, builds senses, sentences, vectors,
 synonyms and phrases, upserts Cosmos, reads the documents back, and
 finalizes queue entries that are complete.
 
-Temporary cron test: the pending run builds only the first 5 queued words.
+The pending run builds at most `words_picked` queued words. Set that in the
+environment (Railway or `.env`). If it is unset, the job builds the whole
+pending pile.
 
 Optional:
   python rebuild.py words endure terminate
@@ -40,8 +42,19 @@ import phrases  # noqa: E402
 import queue_words  # noqa: E402
 from table_files import sense_entries  # noqa: E402
 
-# Temporary cron-test cap. Remove or raise this after the 5-word trial.
-TEST_PENDING_LIMIT = 5
+
+def words_picked_limit():
+    """How many pending lemmas this run may build. None means the whole pile."""
+    raw = (os.getenv("words_picked") or "").strip()
+    if not raw:
+        return None
+    try:
+        limit = int(raw)
+    except ValueError as exc:
+        raise RuntimeError("words_picked must be a positive integer") from exc
+    if limit < 1:
+        raise RuntimeError("words_picked must be a positive integer")
+    return limit
 
 
 def _load_words(words):
@@ -156,12 +169,15 @@ def run_pipeline(use_llm=True, words=None):
         # Repair both queues before gector, LLM, or Cosmos word-table calls.
         words = queue_words.pending_words()
         print(f"pending lemmas: {len(words)}" + (f" ({', '.join(words)})" if words else ""))
-        if TEST_PENDING_LIMIT and len(words) > TEST_PENDING_LIMIT:
-            words = words[:TEST_PENDING_LIMIT]
+        limit = words_picked_limit()
+        if limit is not None and len(words) > limit:
+            words = words[:limit]
             print(
-                f"test limit: building {len(words)} of the pending pile "
+                f"words_picked={limit}: building {len(words)} of the pending pile "
                 f"({', '.join(words)})"
             )
+        elif limit is not None:
+            print(f"words_picked={limit}: building {len(words)} pending lemma(s)")
     return build_words(words, use_llm=use_llm)
 
 
